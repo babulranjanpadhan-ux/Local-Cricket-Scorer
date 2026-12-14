@@ -1,54 +1,70 @@
 name: Build Local Cricket Scorer APK
 
 on:
-  workflow_dispatch:
+workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v5
 
-      - name: Extract Flutter project
-        run: |
-          unzip -o Local_Cricket_Scorer_Logo_Integrated.zip -d project
+  - name: Extract Flutter project
+    run: |
+      unzip -o Local_Cricket_Scorer_Logo_Integrated.zip -d project
 
-          echo "Searching for Flutter project..."
-          find project -name pubspec.yaml
+      echo "Searching for pubspec.yaml..."
+      find project -name pubspec.yaml
 
-          PROJECT_FILE=$(find project -name pubspec.yaml -print -quit)
+      PROJECT_FILE=$(find project -name pubspec.yaml -print -quit)
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: pubspec.yaml not found!"
-            exit 1
-          fi
+      if [ -z "$PROJECT_FILE" ]; then
+        echo "ERROR: Flutter project not found!"
+        echo "Contents of extracted folder:"
+        find project -maxdepth 4 -type f | head -100
+        exit 1
+      fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+      PROJECT_DIR=$(dirname "$PROJECT_FILE")
 
-          echo "Flutter project found at: $PROJECT_DIR"
-          echo "FLUTTER_PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+      echo "Flutter project found: $PROJECT_DIR"
+      echo "FLUTTER_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v5
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
+  - name: Setup Flutter
+    uses: subosito/flutter-action@v2
+    with:
+      channel: stable
 
-      - name: Build APK
-        run: |
-          cd "$FLUTTER_PROJECT_DIR"
-          flutter pub get
-          flutter build apk --release
+  - name: Check Flutter project
+    run: |
+      echo "Project directory: $FLUTTER_PROJECT_DIR"
+      pwd
+      ls -la "$FLUTTER_PROJECT_DIR"
+      test -f "$FLUTTER_PROJECT_DIR/pubspec.yaml"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Local-Cricket-Scorer-APK
-          path: ${{ env.FLUTTER_PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+  - name: Build APK
+    run: |
+      echo "Starting Flutter build..."
+      cd "$FLUTTER_PROJECT_DIR"
+
+      echo "Checking project root..."
+      pwd
+      ls -la
+
+      flutter pub get
+      flutter build apk --release
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Local-Cricket-Scorer-APK
+      path: ${{ env.FLUTTER_PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+      if-no-files-found: error
