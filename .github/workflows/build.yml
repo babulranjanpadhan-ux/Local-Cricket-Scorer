@@ -15,20 +15,14 @@ jobs:
         run: |
           unzip -o Local_Cricket_Scorer_Logo_Integrated.zip -d project
 
-          echo "Searching for pubspec.yaml..."
-          find project -name pubspec.yaml
-
           PROJECT_FILE=$(find project -name pubspec.yaml -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Flutter project not found!"
-            find project -maxdepth 4 -type f | head -100
+            echo "Flutter project not found"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
-
-          echo "Flutter project found: $PROJECT_DIR"
           echo "FLUTTER_PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Setup Java
@@ -42,11 +36,10 @@ jobs:
         with:
           channel: stable
 
-      - name: Check Flutter project
+      - name: Generate Android platform
         run: |
-          echo "Project directory: $FLUTTER_PROJECT_DIR"
-          ls -la "$FLUTTER_PROJECT_DIR"
-          test -f "$FLUTTER_PROJECT_DIR/pubspec.yaml"
+          cd "$FLUTTER_PROJECT_DIR"
+          flutter create --platforms=android --org com.localcricket .
 
       - name: Build APK
         run: |
@@ -59,4 +52,3 @@ jobs:
         with:
           name: Local-Cricket-Scorer-APK
           path: ${{ env.FLUTTER_PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
